@@ -1109,7 +1109,11 @@ void* TP_MAKE_THISCALL(HookDropObject, Actor, void* apResult, TESBoundObject* ap
     if (apExtraData)
         apThis->GetItemFromExtraData(item, apExtraData);
 
-    QueueActorInventoryChange(InventoryChangeEvent(apThis->formID, std::move(item), true));
+    if (!ScopedInventoryOverride::IsOverriden())
+    {
+        spdlog::info("[DROPDIAG] DropObject actor {:X}, item {:X}, count {}", apThis->formID, apObject->formID, aCount);
+        QueueActorInventoryChange(InventoryChangeEvent(apThis->formID, std::move(item), true));
+    }
 
     ScopedInventoryOverride _;
 
@@ -1140,7 +1144,7 @@ void Actor::DropOrPickUpObject(const Inventory::Entry& arEntry, NiPoint3* apLoca
 
 void Actor::DropObject(TESBoundObject* apObject, ExtraDataList* apExtraData, int32_t aCount, NiPoint3* apLocation, NiPoint3* apRotation) noexcept
 {
-    spdlog::debug("Dropping object, form id: {:X}, count: {}, actor: {:X}", apObject->formID, aCount, formID);
+    spdlog::info("[DROPDIAG] Dropping remote object, form id: {:X}, count: {}, actor: {:X}", apObject->formID, aCount, formID);
     BSPointerHandle<TESObjectREFR> result{};
     TiltedPhoques::ThisCall(RealDropObject, this, &result, apObject, apExtraData, aCount, apLocation, apRotation);
 }
