@@ -95,7 +95,7 @@ void InventoryService::OnInventoryChangeEvent(const InventoryChangeEvent& acEven
 
     m_transport.Send(request);
 
-    spdlog::info("Sending item request, item: {:X}, count: {}, target object: {:X}", acEvent.Item.BaseId.BaseId, acEvent.Item.Count, acEvent.FormId);
+    spdlog::info("Sending item request, item: {:X}, count: {}, target object: {:X}, drop: {}", acEvent.Item.BaseId.BaseId, acEvent.Item.Count, acEvent.FormId, request.Drop);
 }
 
 void InventoryService::OnEquipmentChangeEvent(const EquipmentChangeEvent& acEvent) noexcept
@@ -146,6 +146,8 @@ void InventoryService::OnEquipmentChangeEvent(const EquipmentChangeEvent& acEven
 
 void InventoryService::OnNotifyInventoryChanges(const NotifyInventoryChanges& acMessage) noexcept
 {
+    spdlog::info("[DROPDIAG] Notify inventory: server id {:X}, item {:X}, count {}, drop {}", acMessage.ServerId, acMessage.Item.BaseId.BaseId, acMessage.Item.Count, acMessage.Drop);
+
     if (acMessage.OwnershipEpoch != 0)
     {
         Actor* pActor = nullptr;
