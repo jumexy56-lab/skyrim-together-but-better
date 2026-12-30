@@ -1,3 +1,4 @@
+#include <optional>
 #include <TiltedOnlinePCH.h>
 
 #include <Games/References.h>
@@ -1142,6 +1143,8 @@ void TP_MAKE_THISCALL(HookAddToInventoryChanges, TESObjectREFR, TESBoundObject* 
 BSPointerHandle<TESObjectREFR>*
 TP_MAKE_THISCALL(HookRemoveInventoryItem, TESObjectREFR, BSPointerHandle<TESObjectREFR>* apResult, TESBoundObject* apItem, int32_t aCount, ITEM_REMOVE_REASON aReason, ExtraDataList* apExtraList, TESObjectREFR* apMoveToRef, const NiPoint3* apDropLoc, const NiPoint3* apRotate)
 {
+    const bool isPlayerDrop = aReason == ITEM_REMOVE_REASON::kDropping && apThis == PlayerCharacter::Get();
+
     if (!ScopedInventoryOverride::IsOverriden())
     {
         Inventory::Entry item{};
@@ -1155,8 +1158,17 @@ TP_MAKE_THISCALL(HookRemoveInventoryItem, TESObjectREFR, BSPointerHandle<TESObje
 
         item.Count = -aCount;
 
-        QueueReferenceInventoryChange(InventoryChangeEvent(apThis->formID, std::move(item)), apMoveToRef);
+        // A player's drop can arrive here instead of through Actor::DropObject
+        if (apThis == PlayerCharacter::Get())
+            spdlog::info("[DROPDIAG] RemoveItem item {:X}, count {}, reason {}, drop {}", apItem->formID, aCount, static_cast<int>(aReason), isPlayerDrop);
+
+        QueueReferenceInventoryChange(InventoryChangeEvent(apThis->formID, std::move(item), isPlayerDrop), apMoveToRef);
     }
+
+    // Keeps a nested DropObject call from reporting the same drop twice
+    std::optional<ScopedInventoryOverride> dropGuard;
+    if (isPlayerDrop)
+        dropGuard.emplace();
 
     spdlog::debug("Removing inventory item {:X} from {:X}", apItem->formID, apThis->formID);
 
